@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pixel garage</title>
+<meta name="claude:search" content="A playable pixel-art toy. Four vintage-style cars each stand on a small floating garden; tap one and it unfolds, panel by panel, into a robot, then says hi, makes a heart, dances or salutes and folds back into a car. Drag to turn it round, or pull a lever to work the change by hand. Car-to-robot transformation with mechanical sound and music.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f5c84a">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Figtree:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light;--ink:#1b1c2e;--field:#f5c84a;--deep:#e3ae22;--pop:#123f31;--on:#fff6dc;--em:.28}
+:root[data-car=crema]{--field:#e2694a;--deep:#cc5033;--pop:#4b1022;--on:#fff0dc;--em:.25}
+:root[data-car=rosso]{--field:#a9d8df;--deep:#83c0ca;--pop:#6a1328;--on:#fff1e2;--em:.25}
+:root[data-car=azzurro]{--field:#f4a9a0;--deep:#e78b82;--pop:#2b3a5c;--on:#f3f7f6;--em:.2}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--field);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;transition:background .5s}
+h1,h2,button,.go{font-family:'Bowlby One',Figtree,system-ui,sans-serif;font-weight:400}
+h1,h2,p{margin:0}
+button{font-size:17px;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:6px}
+main{position:relative;min-height:100dvh;max-width:1320px;margin:auto;padding:0 max(3vw,16px);display:grid;grid-template:"head head head" auto "cars stage moves" 1fr / minmax(190px,1fr) auto minmax(190px,1fr);column-gap:20px}
+header{grid-area:head;display:flex;justify-content:space-between;align-items:center;padding-top:16px}
+h1{font-size:22px;line-height:1.1}
+#sound{min-height:44px;font-size:15px}
+#stage{grid-area:stage;position:relative;--side:clamp(300px,min(100vw - 500px,100dvh - 150px),900px);width:var(--side);align-self:center;display:grid;justify-items:center;padding-bottom:20px}
+#name{position:absolute;z-index:0;left:50%;top:calc(var(--side)*.035);translate:-50% 0;font-size:calc(var(--side)*var(--em));line-height:1;color:var(--deep);white-space:nowrap;transition:color .5s;user-select:none}
+#view,#still{grid-area:1/1;position:relative;width:var(--side);height:var(--side)}
+#view{cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;transition:opacity .25s;z-index:1}
+#view:active{cursor:grabbing}
+#still{image-rendering:pixelated;pointer-events:none}
+.pull{width:min(420px,86%);display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;font-weight:600;margin-top:-6px;z-index:2}
+input{appearance:none;-webkit-appearance:none;width:100%;height:44px;margin:0;background:linear-gradient(var(--ink),var(--ink)) center/100% 6px no-repeat;cursor:grab}
+input::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:38px;border-radius:8px;background:var(--pop);border:3px solid var(--on);box-shadow:0 3px 0 var(--ink)}
+input::-moz-range-thumb{width:20px;height:32px;border-radius:8px;background:var(--pop);border:3px solid var(--on);box-shadow:0 3px 0 var(--ink)}
+#cars{grid-area:cars;align-self:center}
+#about{max-width:26ch;margin-bottom:18px;font-size:17px}
+.row{display:grid;gap:6px;justify-items:start}
+.row button{display:flex;align-items:center;gap:12px;font-size:16px;border-radius:14px;padding:4px 16px 4px 6px;min-height:64px}
+.row img{width:104px;height:58px;object-fit:contain}
+.row button:hover{background:#ffffff40}
+.row button[aria-pressed=true]{background:var(--pop);color:var(--on)}
+#moves{grid-area:moves;align-self:center;justify-self:end;width:min(100%,232px);display:grid;gap:12px}
+#moves button{display:grid;grid-template-columns:76px 1fr;align-items:center;gap:14px;height:84px;padding:0 14px 0 0;background:var(--pop);color:var(--on);border-radius:16px;box-shadow:0 5px 0 var(--ink);font-size:21px;text-align:left;overflow:hidden}
+#moves img{width:84px;height:84px;background:var(--deep);align-self:end}
+#moves button:hover{filter:brightness(1.18)}
+#moves button:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+#moves button[aria-pressed=true]{background:var(--on);color:var(--pop)}
+#status{min-height:3em;font-weight:600}
+#how{background:#efe6d6;padding:clamp(36px,5vw,72px) max(5vw,16px)}
+#how>*{max-width:1200px;margin-inline:auto}
+#how h2{font-size:clamp(28px,4.4vw,48px);line-height:1.08;margin-bottom:14px}
+#how h3{font-family:'Bowlby One',Figtree,system-ui,sans-serif;font-weight:400;font-size:20px;line-height:1.2;margin:0 0 6px}
+#how p{max-width:62ch;font-size:17px}
+#how ol{list-style:none;padding:0;margin-block:clamp(22px,3vw,40px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px 36px}
+#how li img{display:block;width:100%;max-width:340px;height:auto;aspect-ratio:1;margin:0 0 8px -6px}
+#how li:last-child{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,340px) 1fr;gap:0 36px;align-items:center}
+#how li:last-child img{grid-row:1/3}
+#how li:last-child h3{align-self:end}
+#how li:last-child p{align-self:start}
+#how time{display:block;font-weight:600;font-size:15px;margin-bottom:2px;font-variant-numeric:tabular-nums}
+#sums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 36px;border-top:3px solid var(--ink);padding-top:clamp(22px,3vw,36px)}
+#sums code{display:block;font:600 14px/1.5 ui-monospace,Consolas,monospace;margin-top:10px;overflow-x:auto;white-space:pre}
+footer{background:var(--pop);color:var(--on);transition:background .5s;padding:clamp(28px,4vw,52px) max(5vw,16px) calc(clamp(28px,4vw,52px) + env(safe-area-inset-bottom,0px))}
+footer div{max-width:1200px;margin:auto;display:flex;flex-wrap:wrap;gap:22px 48px;align-items:center;justify-content:space-between}
+footer p{flex:1 1 340px;max-width:60ch;font-size:17px}
+.go{display:inline-flex;align-items:center;min-height:60px;padding:0 28px;background:var(--field);color:var(--ink);font-size:20px;border-radius:16px;box-shadow:0 5px 0 #0006;text-decoration:none}
+.go:hover{filter:brightness(1.07)}
+.go:active{transform:translateY(4px);box-shadow:0 1px 0 #0006}
+@media(max-width:900px){
+main{grid-template:"head" auto "stage" auto "moves" auto "cars" auto / minmax(0,1fr);padding-bottom:26px;min-height:0}
+#stage{--side:min(100vw - 8px,62dvh,680px);justify-self:center;padding-bottom:4px}
+#moves{justify-self:center;width:min(100%,560px);grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#moves button{grid-template-columns:1fr;gap:0;height:auto;padding:0 0 8px;justify-items:center;text-align:center;font-size:clamp(13px,3.7vw,17px)}
+#moves img{width:100%;height:auto;aspect-ratio:1;margin-bottom:6px}
+#status{grid-column:1/-1;text-align:center;min-height:1.6em;margin-top:4px}
+#cars{justify-self:center;width:min(100%,560px);padding-top:10px}
+.row{grid-template-columns:repeat(4,minmax(0,1fr));justify-items:stretch}
+.row button{flex-direction:column;gap:0;padding:6px 2px 8px;font-size:clamp(12px,3.4vw,15px)}
+.row img{width:100%;height:auto;aspect-ratio:104/58}
+#how ol,#sums{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 20px}
+#how li:last-child{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px}
+#about{text-align:center;max-width:none;margin:0 auto 12px;font-size:16px}
+}
+@media(max-width:560px){
+#sums{grid-template-columns:minmax(0,1fr)}
+#how h3{font-size:17px}
+#how li p{font-size:15px;line-height:1.45}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Pixel garage</h1><button id="sound" type="button" aria-pressed="true">Sound on</button></header>
+<section id="cars" aria-label="Cars">
+<p id="about">A dark green fastback with its engine in the tail.</p>
+<div class="row">
+<!--CARS-->
+</div>
+</section>
+<div id="stage">
+<h2 id="name">Verde</h2>
+<img id="still" alt="" src="<!--STILL-->"><canvas id="view" width="540" height="540" role="button" tabindex="0" aria-label="Verde, a vintage-style car. Turn it into a robot"></canvas>
+<label class="pull"><span>Car</span><input id="lever" type="range" min="0" max="1000" value="0" aria-label="Work the change by hand, from car to robot"><span>Robot</span></label>
+</div>
+<section id="moves" aria-label="Moves">
+<!--MOVES-->
+<p id="status" role="status">Tap the car, or pick a move. Drag to turn it.</p>
+</section>
+</main>
+<section id="how">
+<div><h2>How the car stands up</h2>
+<p>It takes 6.4 seconds and it goes by quickly. Here's Rosso, stopped seven times. You can do the same with any car: pull the lever under it, stop wherever you like, and go backwards if you missed something.</p></div>
+<ol>
+<li><img alt="Rosso closed, a little lower on its springs" loading="lazy" src="<!--STEP 0.03-->"><div><time>0.2 s</time><h3>It squats</h3><p>The springs go down 5.5 cm before anything opens. The wheels stay where they are, and that's how you can tell it's heavy.</p></div></li>
+<li><img alt="Rosso with its panels standing a finger proud" loading="lazy" src="<!--STEP 0.17-->"><div><time>0.4 to 1.1 s</time><h3>The catches let go</h3><p>They run from the nose to the tail in about half a second. Each panel pops out by 4 cm and waits.</p></div></li>
+<li><img alt="Rosso with doors, wings and tail swung open" loading="lazy" src="<!--STEP 0.3-->"><div><time>0.8 to 2.2 s</time><h3>Doors and wings swing out</h3><p>They turn on real hinges. The door opens 46 degrees round its front edge, like the one on your car.</p></div></li>
+<li><img alt="Rosso folding in the middle, bonnet upright" loading="lazy" src="<!--STEP 0.42-->"><div><time>1.6 to 3.2 s</time><h3>The back wheels push</h3><p>The car folds in the middle. The bonnet is bolted to a chest that was lying under it all along, so when the chest goes up, the bonnet goes too.</p></div></li>
+<li><img alt="Rosso as a robot, arms open, one foot lifted" loading="lazy" src="<!--STEP 0.62-->"><div><time>2.8 to 4.3 s</time><h3>Arms out, head up</h3><p>The long front wings end up along the forearms. The head comes out of the collar and turns to look.</p></div></li>
+<li><img alt="Rosso taking its second step" loading="lazy" src="<!--STEP 0.78-->"><div><time>3.8 to 5.4 s</time><h3>Two steps</h3><p>74 cm each. The other foot stays planted, and the hips lean over it the way yours do.</p></div></li>
+<li><img alt="Rosso standing, eyes lit" loading="lazy" src="<!--STEP 1-->"><h3>And it's someone</h3><div><p>The armour tightens from the feet up, the eyes come on, the fists close. On the way here the bonnet has covered 4.2 metres, and only half a metre of that was its own doing. The bones did the rest.</p></div></li>
+</ol>
+<div id="sums">
+<div><h3>The shape</h3><p>A body is a sum that tells you how far any point is from the metal, with a minus sign inside. This line welds a wing on with a soft valley, 14 cm wide.</p><code>h = max(0.14 - |a - b|, 0) / 0.14
+d = min(a, b) - h*h * 0.14/4</code></div>
+<div><h3>The knees</h3><p>Nobody poses a knee. You say where the foot is, and one triangle gives you the rest. Rosso stands with its knees bent by 20 degrees.</p><code>a = (t*t - s*s + d*d) / (2*d)
+h = sqrt(t*t - a*a)</code></div>
+<div><h3>The colours</h3><p>Each pixel gets one brightness, and that picks a step on a ladder of 19. A little pattern of 16 numbers nudges the rounding, so you don't see the steps.</p><code>step = floor(light*18 + 0.5
+             + nudge*0.55)</code></div>
+</div>
+</section>
+<footer><div><p>The repo has every line of this, ten guides that work the sums through with real numbers, and a skill that teaches an AI agent to build its own car.</p><a class="go" href="<!--REPO-->">Grab the repo</a></div></footer>
+<div hidden>
+<!--POSES-->
+</div>
+<!--CARGO-->
+<script>
+<!--SCRIPT-->
+</script>
+</body>
+</html>

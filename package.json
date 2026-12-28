@@ -1,0 +1,18 @@
+{
+  "name": "pixel-garage",
+  "version": "1.0.0",
+  "description": "Four vintage-style cars that unfold into robots: films and a playable page, drawn and scored entirely in plain JavaScript.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "repository": "https://github.com/leojhonson/pixel-garage",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "film": "node scripts/film.mjs all",
+    "sheet": "node scripts/sheet.mjs",
+    "page": "node scripts/build-page.mjs",
+    "test": "node scripts/test.mjs"
+  }
+}
